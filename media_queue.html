@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediQueue</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<style>
+  body { 
+    font-family: Arial, sans-serif; 
+    text-align: center; 
+    margin: 0; 
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #89f7fe, #66a6ff);
+  }
+
+  #app {
+    background: white;
+    padding: 40px 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    max-width: 400px;
+    width: 90%;
+  }
+
+  h1 {
+    font-size: 48px;
+    margin-bottom: 20px;
+    background: linear-gradient(to right, #ff6a00, #ee0979);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  h2 {
+    color: #333;
+  }
+
+  button {
+    margin: 10px; 
+    padding: 12px 25px; 
+    font-size: 16px; 
+    border: none; 
+    border-radius: 12px; 
+    cursor: pointer; 
+    background: linear-gradient(to right, #ff512f, #dd2476);
+    color: white;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    opacity: 0.8;
+  }
+
+  input {
+    padding: 10px;
+    font-size: 16px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    width: 80%;
+  }
+
+  #diseaseList button {
+    display: block;
+    width: 60%;
+    margin: 10px auto;
+    background: linear-gradient(to right, #11998e, #38ef7d);
+  }
+
+  #tokenScreen {
+    background: linear-gradient(to right, #f6d365, #fda085);
+    padding: 30px;
+    border-radius: 20px;
+    display: inline-block;
+    color: #333;
+  }
+
+  #qrcode canvas {
+    margin-top: 15px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Welcome Screen -->
+  <div id="welcomeScreen">
+    <h1>MediQueue</h1>
+    <button onclick="showSignIn()">Sign In</button>
+    <button onclick="showSignUp()">Sign Up</button>
+  </div>
+
+  <!-- Sign Up -->
+  <div id="signUpScreen" style="display:none;">
+    <h2>Sign Up</h2>
+    <input type="text" id="signupName" placeholder="Enter your name">
+    <br>
+    <button onclick="registerUser()">Sign Up</button>
+  </div>
+
+  <!-- Sign In -->
+  <div id="signInScreen" style="display:none;">
+    <h2>Sign In</h2>
+    <input type="text" id="signinName" placeholder="Enter your name">
+    <br>
+    <button onclick="loginUser()">Sign In</button>
+  </div>
+
+  <!-- Home Screen -->
+  <div id="homeScreen" style="display:none;">
+    <h2 id="welcomeUser"></h2>
+    <button onclick="showAppointment('New')">New Appointment</button>
+    <button onclick="showAppointment('Old')">Old Appointment</button>
+  </div>
+
+  <!-- Appointment / Disease Selection -->
+  <div id="diseaseScreen" style="display:none;">
+    <h2 id="appointmentType"></h2>
+    <p>Select a disease:</p>
+    <div id="diseaseList"></div>
+  </div>
+
+  <!-- Mobile Registration -->
+  <div id="registrationScreen" style="display:none;">
+    <h2 id="selectedDisease"></h2>
+    <input type="text" id="mobileNumber" placeholder="Enter Mobile Number">
+    <br>
+    <button onclick="registerAppointment()">Register</button>
+  </div>
+
+  <!-- Token & QR Code -->
+  <div id="tokenScreen" style="display:none;">
+    <h2>Appointment Registered!</h2>
+    <p>Your token number: <span id="tokenNumber"></span></p>
+    <p>Registration time: <span id="registrationTime"></span></p>
+    <p>Appointment time: <span id="appointmentTime"></span></p>
+    <div id="qrcode"></div>
+  </div>
+
+</div>
+
+<script>
+let userName = '';
+const diseases = ['Fever', 'Cold', 'Diabetes', 'Hypertension', 'Asthma'];
+let selectedDisease = '';
+let token = 0;
+
+// Show screens
+function showSignUp() {
+  document.getElementById('welcomeScreen').style.display='none';
+  document.getElementById('signUpScreen').style.display='block';
+}
+function showSignIn() {
+  document.getElementById('welcomeScreen').style.display='none';
+  document.getElementById('signInScreen').style.display='block';
+}
+
+// Sign Up / Sign In
+function registerUser() {
+  const name = document.getElementById('signupName').value;
+  if(name) { userName = name; showHome(); }
+}
+function loginUser() {
+  const name = document.getElementById('signinName').value;
+  if(name) { userName = name; showHome(); }
+}
+
+// Home Screen
+function showHome() {
+  document.getElementById('signUpScreen').style.display='none';
+  document.getElementById('signInScreen').style.display='none';
+  document.getElementById('homeScreen').style.display='block';
+  document.getElementById('welcomeUser').innerText = `Welcome, ${userName}`;
+}
+
+// Appointment Screen
+function showAppointment(type) {
+  document.getElementById('homeScreen').style.display='none';
+  document.getElementById('diseaseScreen').style.display='block';
+  document.getElementById('appointmentType').innerText = `${type} Appointment`;
+  const listDiv = document.getElementById('diseaseList');
+  listDiv.innerHTML = '';
+  diseases.forEach(d => {
+    const btn = document.createElement('button');
+    btn.innerText = d;
+    btn.onclick = () => selectDisease(d);
+    listDiv.appendChild(btn);
+  });
+}
+
+// Select Disease
+function selectDisease(disease) {
+  selectedDisease = disease;
+  document.getElementById('diseaseScreen').style.display='none';
+  document.getElementById('registrationScreen').style.display='block';
+  document.getElementById('selectedDisease').innerText = `Register for ${disease}`;
+}
+
+// Register Appointment
+function registerAppointment() {
+  const mobile = document.getElementById('mobileNumber').value;
+  if(mobile) {
+    token = Math.floor(Math.random()*10000);
+    const now = new Date();
+    const registrationTime = now.toLocaleTimeString();
+
+    // Appointment time: 15 minutes later
+    const appointmentDate = new Date(now.getTime() + 15*60000);
+    const appointmentTime = appointmentDate.toLocaleTimeString();
+
+    document.getElementById('registrationScreen').style.display='none';
+    document.getElementById('tokenScreen').style.display='block';
+    document.getElementById('tokenNumber').innerText = token;
+    document.getElementById('registrationTime').innerText = registrationTime;
+    document.getElementById('appointmentTime').innerText = appointmentTime;
+
+    // Generate QR code
+    const qrData = `Name: ${userName}\nDisease: ${selectedDisease}\nToken: ${token}\nMobile: ${mobile}\nRegistration: ${registrationTime}\nAppointment: ${appointmentTime}`;
+    QRCode.toCanvas(document.getElementById('qrcode'), qrData, function (error) {
+      if (error) console.error(error);
+    });
+  }
+}
+</script>
+
+</body>
+</html>
